@@ -1,0 +1,80 @@
+@baseUrl = http://localhost:8080
+@profileId = 1
+@listingId = 1
+
+### Create Mira Sen profile
+POST {{baseUrl}}/api/profiles
+Content-Type: application/json
+
+{
+  "name": "Mira Sen",
+  "email": "mira@example.test",
+  "bio": "Independent documentary filmmaker",
+  "tags": ["documentary"]
+}
+
+### List profiles
+GET {{baseUrl}}/api/profiles
+
+### Retrieve profile
+GET {{baseUrl}}/api/profiles/{{profileId}}
+
+### Replace profile
+PUT {{baseUrl}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{
+  "name": "Mira Sen",
+  "email": "mira@example.test",
+  "bio": "Independent documentary filmmaker",
+  "tags": ["documentary", "short-film"]
+}
+
+### Patch profile bio; omitted fields stay unchanged, null clears bio
+PATCH {{baseUrl}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{"bio":"Documentary filmmaker based in Kolkata"}
+
+### Search profiles by exact case-insensitive tag
+GET {{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY
+
+### Create listing (replace ownerId with the profile ID returned above)
+POST {{baseUrl}}/api/listings
+Content-Type: application/json
+
+{
+  "title": "Night Market",
+  "synopsis": "Short documentary about an evening market",
+  "tags": ["short-film"],
+  "ownerId": {{profileId}}
+}
+
+### List listings
+GET {{baseUrl}}/api/listings
+
+### Retrieve listing
+GET {{baseUrl}}/api/listings/{{listingId}}
+
+### Replace listing
+PUT {{baseUrl}}/api/listings/{{listingId}}
+Content-Type: application/json
+
+{
+  "title": "Night Market",
+  "synopsis": "A short documentary about a city market at night",
+  "tags": ["short-film", "documentary"],
+  "ownerId": {{profileId}}
+}
+
+### Patch listing title; omitted fields stay unchanged
+PATCH {{baseUrl}}/api/listings/{{listingId}}
+Content-Type: application/json
+
+{"title":"Night Market — Revised Cut"}
+
+### Search listings by exact case-insensitive tag
+GET {{baseUrl}}/api/listings/search?tag=SHORT-FILM
+
+### List listings by profile owner ID
+GET {{baseUrl}}/api/listings/by-owner/{{profileId}}

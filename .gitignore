@@ -1,0 +1,8 @@
+target/
+.maven-cache/
+.maven-wrapper-home/
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.h2.db
