@@ -1,30 +1,20 @@
 package edu.sst.filmfestivalsubmissionportal.controller;
 
-import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileCreateRequest;
-import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfilePatchRequest;
-import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileReplaceRequest;
-import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileResponse;
+import edu.sst.filmfestivalsubmissionportal.dto.*;
 import edu.sst.filmfestivalsubmissionportal.service.FilmmakerProfileService;
+import edu.sst.filmfestivalsubmissionportal.validation.TrimmedTag;
 import jakarta.validation.Valid;
+import edu.sst.filmfestivalsubmissionportal.validation.PaginationParameters;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/profiles")
 public class FilmmakerProfileController {
     private final FilmmakerProfileService service;
-
     public FilmmakerProfileController(FilmmakerProfileService service) { this.service = service; }
 
     @PostMapping
@@ -33,23 +23,29 @@ public class FilmmakerProfileController {
     }
 
     @GetMapping
-    public List<FilmmakerProfileResponse> findAll() { return service.findAll(); }
+    public FilmmakerProfilePageResponse findAll(
+            @RequestParam(required = false) @Pattern(regexp = "[0-9]+") String page,
+            @RequestParam(required = false) @Pattern(regexp = "[0-9]+") String size) {
+        return service.findAll(PaginationParameters.page(page), PaginationParameters.size(size));
+    }
 
     @GetMapping("/{id}")
-    public FilmmakerProfileResponse findById(@PathVariable Long id) { return service.findById(id); }
+    public FilmmakerProfileResponse findById(@PathVariable @Positive Long id) { return service.findById(id); }
 
     @PutMapping("/{id}")
-    public ResponseEntity<FilmmakerProfileResponse> replace(@PathVariable Long id,
-            @Valid @RequestBody FilmmakerProfileReplaceRequest request) {
-        return ResponseEntity.ok(service.replace(id, request));
+    public FilmmakerProfileResponse replace(@PathVariable @Positive Long id, @Valid @RequestBody FilmmakerProfileReplaceRequest request) {
+        return service.replace(id, request);
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<FilmmakerProfileResponse> patch(@PathVariable Long id,
-            @Valid @RequestBody FilmmakerProfilePatchRequest request) {
-        return ResponseEntity.ok(service.patch(id, request));
+    public FilmmakerProfileResponse patch(@PathVariable @Positive Long id, @Valid @RequestBody FilmmakerProfilePatchRequest request) {
+        return service.patch(id, request);
     }
 
     @GetMapping("/search")
-    public List<FilmmakerProfileResponse> searchByTag(@RequestParam String tag) { return service.searchByTag(tag); }
+    public FilmmakerProfilePageResponse searchByTag(@RequestParam @TrimmedTag String tag,
+            @RequestParam(required = false) @Pattern(regexp = "[0-9]+") String page,
+            @RequestParam(required = false) @Pattern(regexp = "[0-9]+") String size) {
+        return service.searchByTag(tag, PaginationParameters.page(page), PaginationParameters.size(size));
+    }
 }

@@ -2,79 +2,113 @@
 @profileId = 1
 @listingId = 1
 
-### Create Mira Sen profile
+### Create profile, then set profileId above to its returned ID
 POST {{baseUrl}}/api/profiles
 Content-Type: application/json
 
-{
-  "name": "Mira Sen",
-  "email": "mira@example.test",
-  "bio": "Independent documentary filmmaker",
-  "tags": ["documentary"]
-}
+{"name":"Mira Sen","email":"mira@example.test","bio":"Independent documentary filmmaker","tags":["documentary"]}
 
-### List profiles
-GET {{baseUrl}}/api/profiles
+### Create listing, then set listingId above to its returned ID
+POST {{baseUrl}}/api/listings
+Content-Type: application/json
 
-### Retrieve profile
+{"title":"Night Market","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":{{profileId}}}
+
+### Profile page
+GET {{baseUrl}}/api/profiles?page=0&size=10
+
+### Listing page
+GET {{baseUrl}}/api/listings?page=0&size=1
+
+### Profile by ID
 GET {{baseUrl}}/api/profiles/{{profileId}}
+
+### Listing by ID
+GET {{baseUrl}}/api/listings/{{listingId}}
+
+### Profile tag search
+GET {{baseUrl}}/api/profiles/search?tag=DOCUMENTARY&page=0&size=10
+
+### Listing tag search
+GET {{baseUrl}}/api/listings/search?tag=short-film&page=0&size=10
+
+### Listings by owner
+GET {{baseUrl}}/api/listings/by-owner/{{profileId}}?page=0&size=10
+
+### Out of range page
+GET {{baseUrl}}/api/listings?page=999&size=10
 
 ### Replace profile
 PUT {{baseUrl}}/api/profiles/{{profileId}}
 Content-Type: application/json
 
-{
-  "name": "Mira Sen",
-  "email": "mira@example.test",
-  "bio": "Independent documentary filmmaker",
-  "tags": ["documentary", "short-film"]
-}
+{"name":"Mira Sen","email":"mira@example.test","bio":"Independent documentary filmmaker","tags":["documentary"]}
 
-### Patch profile bio; omitted fields stay unchanged, null clears bio
-PATCH {{baseUrl}}/api/profiles/{{profileId}}
+### Invalid profile replacement (400)
+PUT {{baseUrl}}/api/profiles/{{profileId}}
 Content-Type: application/json
 
-{"bio":"Documentary filmmaker based in Kolkata"}
-
-### Search profiles by exact case-insensitive tag
-GET {{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY
-
-### Create listing (replace ownerId with the profile ID returned above)
-POST {{baseUrl}}/api/listings
-Content-Type: application/json
-
-{
-  "title": "Night Market",
-  "synopsis": "Short documentary about an evening market",
-  "tags": ["short-film"],
-  "ownerId": {{profileId}}
-}
-
-### List listings
-GET {{baseUrl}}/api/listings
-
-### Retrieve listing
-GET {{baseUrl}}/api/listings/{{listingId}}
+{"name":"Mira Sen"}
 
 ### Replace listing
 PUT {{baseUrl}}/api/listings/{{listingId}}
 Content-Type: application/json
 
-{
-  "title": "Night Market",
-  "synopsis": "A short documentary about a city market at night",
-  "tags": ["short-film", "documentary"],
-  "ownerId": {{profileId}}
-}
+{"title":"Night Market","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":{{profileId}}}
 
-### Patch listing title; omitted fields stay unchanged
+### Invalid listing replacement (400)
+PUT {{baseUrl}}/api/listings/{{listingId}}
+Content-Type: application/json
+
+{"title":"X","synopsis":"Short synopsis","tags":[],"ownerId":0}
+
+### Patch profile
+PATCH {{baseUrl}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{"bio":"Documentary filmmaker","tags":[]}
+
+### Patch listing
 PATCH {{baseUrl}}/api/listings/{{listingId}}
 Content-Type: application/json
 
-{"title":"Night Market — Revised Cut"}
+{"title":"Revised Night Market"}
 
-### Search listings by exact case-insensitive tag
-GET {{baseUrl}}/api/listings/search?tag=SHORT-FILM
+### Invalid patch (400)
+PATCH {{baseUrl}}/api/listings/{{listingId}}
+Content-Type: application/json
 
-### List listings by profile owner ID
-GET {{baseUrl}}/api/listings/by-owner/{{profileId}}
+{"synopsis":null}
+
+### Invalid profile creation (400)
+POST {{baseUrl}}/api/profiles
+Content-Type: application/json
+
+{"name":" ","email":"invalid","bio":"","tags":[""]}
+
+### Invalid listing creation (400)
+POST {{baseUrl}}/api/listings
+Content-Type: application/json
+
+{"title":"X","synopsis":"","tags":[],"ownerId":0}
+
+### Duplicate email (409 after creating the profile)
+POST {{baseUrl}}/api/profiles
+Content-Type: application/json
+
+{"name":"Another Person","email":"MIRA@example.test","bio":"Independent filmmaker","tags":[]}
+
+### Missing resource (404)
+GET {{baseUrl}}/api/profiles/999999
+
+### Invalid ID (400)
+GET {{baseUrl}}/api/listings/0
+
+### Invalid pagination (400)
+GET {{baseUrl}}/api/profiles?size=101
+
+### Malformed JSON (400)
+POST {{baseUrl}}/api/profiles
+Content-Type: application/json
+
+{"name":

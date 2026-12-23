@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.Set;
 import java.nio.file.Path;
@@ -40,7 +41,7 @@ class FileDatabasePersistenceTest {
             assertEquals("Mira Sen", profile.getName());
             assertEquals("Night Market", entry.getTitle());
             assertEquals(profileId, entry.getOwner().getId());
-            assertTrue(restarted.getBean(FilmEntryRepository.class).findDistinctByTag("SHORT-FILM")
+            assertTrue(restarted.getBean(FilmEntryRepository.class).findDistinctByTag("SHORT-FILM", PageRequest.of(0, 10))
                     .stream().anyMatch(found -> found.getId().equals(entryId)));
         }
     }

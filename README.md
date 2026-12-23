@@ -1,117 +1,104 @@
-# Film Festival Submission Portal — Lab 02
+# Film Festival Submission Portal — Lab 03
 
-This Spring Boot 3.3.5 / Java 17 application implements the two Lab 02 resources: filmmaker profiles and film listings. The REST API returns DTOs and persists records in an H2 file database.
+A Spring Boot REST API for filmmaker profiles and their film listings. Each listing belongs to an existing filmmaker. Lab 03 adds request validation, database pagination and consistent error responses to the Lab 02 routes.
 
-## Technology
+## Stack and prerequisites
 
-The project uses Spring Web for REST endpoints, Spring Data JPA and Hibernate for persistence, Jakarta Validation for request validation, H2 for the relational database, and JUnit and MockMvc for integration tests. Maven Wrapper supplies Maven 3.9.9.
+Java 17, Spring Boot 3.3.5, Spring Web, Spring Data JPA, Hibernate, Jakarta Bean Validation, H2, JUnit and MockMvc. The included Maven Wrapper downloads Maven 3.9.9 on first use. Install a JDK 17 or later and ensure `java` is on your PATH.
 
-## Run and test
-
-Install a Java 17 JDK and ensure `java` is on your PATH. Maven is available through the included wrapper. Run these commands from the project root.
+From the project root on Windows
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 .\mvnw.cmd clean test
 ```
 
-On macOS/Linux, use `./mvnw` in place of `mvnw.cmd`. Maven Wrapper downloads Maven 3.9.9 on its first run. The database is stored under `./data/filmfestivaldb` and remains available after application restarts. The H2 console is at `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:file:./data/filmfestivaldb`, user `sa`, empty password). Settings are in `src/main/resources/application.properties`. For example, set `SERVER_PORT` or `SPRING_DATASOURCE_URL` in the environment to override the port or database URL.
+Run the commands in separate terminals if the server is running. On macOS or Linux use `./mvnw`. The API listens on port 8080 by default.
 
-## Resources and relationship
+## Database
 
-- `FilmmakerProfile` stores `name`, unique `email`, nullable `bio`, and a set of tags.
-- `FilmEntry` stores `title`, nullable `synopsis`, a set of tags, and a required `ManyToOne` owner.
-- Tags use JPA element-collection tables, allowing JPQL to compare complete tag values case-insensitively. The `distinct` queries prevent duplicate resource results.
-- Emails are trimmed and stored lowercase. Duplicate checks are case-insensitive and return HTTP 409.
+The default JDBC URL in `src/main/resources/application.properties` is `jdbc:h2:file:./data/filmfestivaldb;DB_CLOSE_ON_EXIT=FALSE`. Run from the project root to use the same file on each launch. Hibernate updates the schema and records persist across restarts. The H2 console is at `http://localhost:8080/h2-console` with user `sa` and an empty password. Use the same file URL in the console.
 
-Create, replace and patch requests use separate DTOs. Services map those requests to entities and return response DTOs. A listing response contains `ownerId` and does not serialize the owner entity. Updates retain the existing generated ID.
+Set `SPRING_DATASOURCE_URL` or `SERVER_PORT` to override the defaults. Tests use an in-memory database or an isolated temporary file and do not reset the application database. The `data/` and `target/` directories are excluded from Git.
 
-## PATCH null policy
+## API and pagination
 
-PATCH request classes track whether each JSON property was supplied. An omitted property leaves the stored value unchanged. For nullable fields (`bio`, `synopsis`), explicit `null` clears the field. Explicit `null` for `tags` clears the tag collection. Explicit `null` or blank values for required fields (`name`, `email`, `title`, `ownerId`) return HTTP 400. `ownerId` must reference an existing profile or the request returns 404.
+All collection routes accept `page` (default 0, minimum 0) and `size` (default 10, range 1–100). Results are ordered by ascending ID. Search requires a trimmed `tag` of 1–40 characters and matches complete tags without regard to case. A missing owner returns 404. An out-of-range page returns 200 with empty content and the actual totals.
 
-PUT is full replacement: send the complete resource representation. Nullable fields may be `null`; omitted tag collections are treated as empty.
-
-## Endpoints
-
-| Method | Path | Action |
+| Method | Route | Result |
 |---|---|---|
-| POST | `/api/profiles` | Create a profile (201) |
-| GET | `/api/profiles` | List profiles (200) |
-| GET | `/api/profiles/{id}` | Retrieve a profile (200 / 404) |
-| PUT | `/api/profiles/{id}` | Replace a profile (200 / 404) |
-| PATCH | `/api/profiles/{id}` | Partially update a profile (200 / 400 / 404) |
-| GET | `/api/profiles/search?tag=documentary` | Exact case-insensitive profile tag search |
-| POST | `/api/listings` | Create a listing (201) |
-| GET | `/api/listings` | List listings (200) |
-| GET | `/api/listings/{id}` | Retrieve a listing (200 / 404) |
-| PUT | `/api/listings/{id}` | Replace a listing (200 / 400 / 404) |
-| PATCH | `/api/listings/{id}` | Partially update a listing (200 / 400 / 404) |
-| GET | `/api/listings/search?tag=short-film` | Exact case-insensitive listing tag search |
-| GET | `/api/listings/by-owner/{ownerId}` | List a profile's listings (200 / 404) |
+| POST | `/api/profiles` | Create profile, 201 |
+| GET | `/api/profiles?page=0&size=10` | Profile page |
+| GET | `/api/profiles/{id}` | Profile |
+| PUT | `/api/profiles/{id}` | Replace profile |
+| PATCH | `/api/profiles/{id}` | Update supplied fields |
+| GET | `/api/profiles/search?tag=documentary&page=0&size=10` | Profile page |
+| POST | `/api/listings` | Create listing, 201 |
+| GET | `/api/listings?page=0&size=10` | Listing page |
+| GET | `/api/listings/{id}` | Listing |
+| PUT | `/api/listings/{id}` | Replace listing |
+| PATCH | `/api/listings/{id}` | Update supplied fields |
+| GET | `/api/listings/search?tag=short-film&page=0&size=10` | Listing page |
+| GET | `/api/listings/by-owner/{ownerId}?page=0&size=10` | Owner's listing page |
 
-Invalid DTO input returns 400, missing resources and owners return 404, and duplicate emails return 409. Successful creation returns 201 and successful reads and updates return 200. Errors use Spring Boot's standard error response. Service errors include a reason in the message field.
+IDs must be positive. Successful reads and updates return 200.
 
-## Sample requests and responses
+## Requests and responses
 
-Create a profile:
-
-```http
-POST /api/profiles
-Content-Type: application/json
-
-{
-  "name": "Mira Sen",
-  "email": "mira@example.test",
-  "bio": "Independent documentary filmmaker",
-  "tags": ["documentary"]
-}
-```
-
-Example response (the generated `id` varies):
+Create a profile with `Content-Type: application/json`.
 
 ```json
-{
-  "id": 1,
-  "name": "Mira Sen",
-  "email": "mira@example.test",
-  "bio": "Independent documentary filmmaker",
-  "tags": ["documentary"]
-}
+{"name":"Mira Sen","email":"mira@example.test","bio":"Independent documentary filmmaker","tags":["documentary"]}
 ```
 
-Create a listing using that profile ID:
-
-```http
-POST /api/listings
-Content-Type: application/json
-
-{
-  "title": "Night Market",
-  "synopsis": "Short documentary about an evening market",
-  "tags": ["short-film"],
-  "ownerId": 1
-}
-```
-
-Example response:
+The response includes the generated ID.
 
 ```json
-{
-  "id": 1,
-  "title": "Night Market",
-  "synopsis": "Short documentary about an evening market",
-  "tags": ["short-film"],
-  "ownerId": 1
-}
+{"id":1,"name":"Mira Sen","email":"mira@example.test","bio":"Independent documentary filmmaker","tags":["documentary"]}
 ```
 
-See [requests.http](requests.http) for a runnable request checklist covering create, list, retrieve, replace, patch, tag searches, and owner lookups.
+Create a listing with the returned profile ID.
 
-Set `profileId` and `listingId` in that file to the IDs returned by the create requests before running the subsequent requests. For example, a profile PATCH can contain `{"bio":null}` and a listing PATCH can contain `{"title":"Night Market Revised"}`. PUT bodies include the required fields, such as `{"name":"Mira Sen","email":"mira@example.test","bio":null,"tags":["documentary"]}` for a profile and `{"title":"Night Market","synopsis":null,"tags":["short-film"],"ownerId":1}` for a listing.
+```json
+{"title":"Night Market","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}
+```
+
+```json
+{"id":1,"title":"Night Market","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}
+```
+
+A collection response has this shape.
+
+```json
+{"content":[{"id":1,"title":"Night Market","synopsis":"Short documentary about an evening market","tags":["short-film"],"ownerId":1}],"page":0,"size":10,"totalElements":1,"totalPages":1,"first":true,"last":true}
+```
+
+PUT requires all editable fields, including tags. An empty tag array is valid. For example, `PUT /api/profiles/1` accepts `{"name":"Mira Sen","email":"mira@example.test","bio":"Documentary filmmaker","tags":[]}`. A listing PUT also requires `ownerId`.
+
+PATCH changes only supplied properties. `{"title":"Revised Night Market"}` leaves the synopsis, tags and owner unchanged. `{"tags":[]}` clears tags. `{}` is a no-op. All editable fields are required, so explicit null is rejected. Existing Lab 02 records with missing descriptions can still be read, but a replacement must meet the new rules.
+
+See [requests.http](requests.http) for valid and invalid examples. Set its ID variables to the IDs returned by your create requests.
+
+## Validation and DTOs
+
+Jakarta validation checks the request DTOs. Names and titles must contain 2–100 characters after trimming. Bio and synopsis must contain 5–1000. Email must be valid and at most 254 characters. Tags must be an array of at most 10 nonblank strings, each at most 40 characters after trimming. Owner IDs must be positive integers. JSON strings are trimmed before validation.
+
+Separate create, replace and patch DTOs represent input. Patch setters record which properties were supplied. Services map entities to response DTOs and resolve `ownerId` to a JPA relationship. Page DTOs contain response DTOs and pagination metadata. Generated IDs remain unchanged during updates.
+
+## Errors
+
+Custom exceptions represent missing profiles or listings (404), duplicate email (409) and invalid service input (400). The global advice also handles validation, malformed JSON and invalid parameters (400), preserves framework statuses such as 405 and 415, and returns a generic 500 for unexpected errors.
+
+```json
+{"status":404,"message":"Filmmaker profile 999 was not found.","path":"/api/profiles/999","errors":{}}
+```
+
+Validation errors include field or parameter messages in `errors`. Non-field errors use an empty object.
 
 ## Verification
 
-The integration test suite exercises the sample flow, reads, PUT replacement, PATCH preservation and null behavior, exact and case-insensitive tag searches, invalid input, missing resources and owners, and duplicate email handling. A separate test restarts the application context against an isolated H2 file to verify persistence.
+Run `.\mvnw.cmd clean test`. The suite covers the Lab 02 workflow, validation, pagination, search, error responses, data integrity and file database persistence across application context restarts.
 
-The clean test run passed 5 tests with 0 failures, 0 errors and 0 skipped. The sample workflow and persistence across two application launches were also verified over HTTP using an isolated H2 file.
+The final `clean test` run passed 33 tests with 0 failures, 0 errors and 0 skipped. The application also started with `spring-boot:run`. Live HTTP checks verified creation, all five paginated routes, an out-of-range page and a listing lookup against an isolated H2 file. The persistence test reopened an isolated file database after closing the first application context.
+
+The build used Java 24 with the compiler targeting Java 17. A separate Java 17 runtime was not available for verification.
